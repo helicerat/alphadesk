@@ -1,0 +1,5 @@
+cache/
+trials.jsonl
+approvals.json
+research_note.json
+__pycache__/

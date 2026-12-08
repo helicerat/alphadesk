@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(python sign.py:*)",
+      "Bash(py sign.py:*)",
+      "Edit(judge.py)",
+      "Write(judge.py)",
+      "Edit(risk_gate.py)",
+      "Write(risk_gate.py)",
+      "Edit(trials.jsonl)",
+      "Write(trials.jsonl)",
+      "Edit(approvals.json)",
+      "Write(approvals.json)"
+    ]
+  }
+}
