@@ -4,7 +4,7 @@
       {
         "matcher": "Bash|PowerShell|Read|Grep|Glob|Edit|Write|NotebookEdit",
         "hooks": [
-          { "type": "command", "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/wall.py\"" }
+          { "type": "command", "command": "alphadesk-wall", "args": [] }
         ]
       }
     ]

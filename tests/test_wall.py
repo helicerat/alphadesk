@@ -6,12 +6,11 @@ from pathlib import Path
 
 import pytest
 
-WALL = Path(__file__).parents[1] / "hooks" / "wall.py"
 
 
 def run(tool, **inp):
     env = {**os.environ, "ALPHADESK_HOME": "C:/Users/x/.alphadesk"}
-    out = subprocess.run([sys.executable, "-W", "error", str(WALL)], input=json.dumps({"tool_name": tool, "tool_input": inp, "cwd": str(Path(__file__).parent / "_wall_tmp")}),
+    out = subprocess.run([sys.executable, "-W", "error", "-m", "alphadesk.wall"], input=json.dumps({"tool_name": tool, "tool_input": inp, "cwd": str(Path(__file__).parent / "_wall_tmp")}),
                          capture_output=True, text=True, env=env)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)["hookSpecificOutput"]["permissionDecision"] if out.stdout.strip() else "allow"

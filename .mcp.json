@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "desk": {
-      "command": "python",
-      "args": ["-m", "alphadesk.mcp_server"],
+      "command": "alphadesk",
+      "args": ["mcp"],
       "env": { "ALPHADESK_DESK": "desk" }
     }
   }

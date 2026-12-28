@@ -1,4 +1,4 @@
-"""Command line: ``alphadesk demo``, ``alphadesk selftest``, ``alphadesk evaluate``."""
+"""Command line: ``alphadesk audit``, ``alphadesk selftest``, ``alphadesk demo``, ``alphadesk evaluate``."""
 
 from __future__ import annotations
 
@@ -104,6 +104,37 @@ def cmd_evaluate(args):
         print(json.dumps({"survived": v["survived"], "died_at": v["died_at"], "summary": v["summary"]}))
     else:
         print(json.dumps(v, indent=2, default=float))
+    return 0
+
+
+def cmd_audit(args):
+    from . import audit as au
+    marks = {"pass": f"{G}✓{X}", "fail": f"{R}✕{X}", "warn": f"{Y}!{X}", "skip": f"{D}-{X}", "ask": f"{Y}?{X}"}
+    try:
+        if args.example:
+            args.file, args.tries = str(au.lucky()), args.tries or 1000
+            print(f"{D}wrote {args.file}: the best of 1,000 random strategies, 1 year each{X}\n")
+        b = au.load(args.file, args.column, args.kind, args.per_year, args.variants) if args.file else None
+        v = au.audit(b, tries=args.tries, cutoff=args.cutoff, trades=args.trades,
+                     sharpe=args.sharpe, years=args.years, per_year=args.per_year or 252.0)
+    except au.AuditError as e:
+        print(f"{R}can't audit this:{X} {e}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(v, indent=2, default=float))
+        return 0
+    tries = "tries unknown" if v["tries"] is None else au._count(v["tries"])
+    print(f"{B}{Path(args.file).name if args.file else 'from the numbers given'}{X}   "
+          f"{v['rows']:,} rows · {v['years']:.1f} years · Sharpe {v['sharpe']:.2f} · {tries}\n")
+    for c in v["checks"]:
+        print(f"  {marks[c['result']]} {c['name']:<17}{c['detail']}")
+    color = {True: G, False: R, None: Y}[v["ok"]]
+    print(f"\n{B}verdict{X}  {color}{v['verdict']}{X}")
+    if v["ok"] is False and v["tries"] and v["tries"] > v["survives_tries"] > 0:
+        print(f"         it stops standing out after {au._count(v['survives_tries'])}")
+    for n in v["notes"]:
+        print(f"{D}note: {n}{X}")
+    print(f"{D}The file is taken as is. A backtest that saw tomorrow's prices passes all of this.{X}")
     return 0
 
 
@@ -250,6 +281,21 @@ def main(argv=None):
     e.add_argument("--seed", type=int, default=7)
     e.add_argument("--verdict-only", action="store_true", help="print only the verdict, as an agent sees it")
     e.set_defaults(fn=cmd_evaluate)
+
+    a = sub.add_parser("audit", help="check a backtest you already have: returns, an equity curve, or just a Sharpe")
+    a.add_argument("file", nargs="?", help="a CSV with one row per period and a column of returns, equity or profit")
+    a.add_argument("--tries", type=int, help="how many versions were tried before this one, all of them")
+    a.add_argument("--column", help="the column with the result, if the file has several")
+    a.add_argument("--kind", choices=["returns", "equity", "pnl"], help="what that column holds")
+    a.add_argument("--variants", action="store_true", help="every numeric column is one version you tried")
+    a.add_argument("--cutoff", help="YYYY-MM-DD, the model's training cutoff, if an AI came up with the idea")
+    a.add_argument("--trades", type=int, help="number of round trips in the file")
+    a.add_argument("--per-year", type=float, help="rows per year, if the file has no dates (default 252)")
+    a.add_argument("--sharpe", type=float, help="no file: the annual Sharpe ratio")
+    a.add_argument("--years", type=float, help="no file: the length of the backtest")
+    a.add_argument("--example", action="store_true", help="write a fake winner to lucky.csv and audit it")
+    a.add_argument("--json", action="store_true")
+    a.set_defaults(fn=cmd_audit)
 
     i = sub.add_parser("init", help="create a desk folder with a config")
     i.add_argument("--desk", default="desk")

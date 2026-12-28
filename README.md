@@ -10,11 +10,46 @@
   <img src="https://img.shields.io/badge/license-MIT-8250df" alt="MIT">
 </p>
 
-**A quant research desk that runs inside Claude Code. Give it a paper, a dataset question or your own hypothesis. It rebuilds the signal, runs it through the 13 checks a fund would run, and hands back an evidence pack for every survivor and a graveyard for everything else.**
+**A quant research desk that runs inside Claude Code. Give it a paper, a dataset question or your own hypothesis. It rebuilds the signal, runs it through the 13 checks a fund would run, and hands back an evidence pack for every survivor and a graveyard for everything else. Give it a backtest you already have and it tells you how often luck alone would look this good.**
 
 The model never computes a metric and never sees the test data. Every number comes from a deterministic evaluator behind an MCP wall: the research agents get one tool, submit a signal and read the verdict, and a plugin hook keeps the session out of the data folder and away from the holdout.
 
 Open source · MIT · Claude Code plugin + Python package · Windows and Linux, no Docker
+
+## Send it to Claude
+
+Show it a backtest and it starts with 1 question: **how many versions did you try before this one?** The verdict after that is computed by code.
+
+To install, paste this into Claude Code:
+
+```
+Install alphadesk from https://github.com/helicerat/alphadesk. Read the README first. Install the Python package with pipx, uv or pip, whichever works here, run `alphadesk selftest` and show me the result. Then run `claude plugin marketplace add helicerat/alphadesk` and `claude plugin install alphadesk@alphadesk`. If `claude` isn't on the PATH, give me the 2 /plugin commands to type instead. Don't change anything else.
+```
+
+Open a new session in the folder with your backtest and type:
+
+```
+/alphadesk:audit backtest.csv
+```
+
+A CSV of returns, an equity curve or a list of trades is enough. The number of versions decides most of the verdict. Here is the best of 1,000 random strategies, a year each, with no skill in any of them:
+
+```
+$ alphadesk audit --example
+
+lucky.csv   252 rows · 1.0 years · Sharpe 3.48 · 1,000 tries
+
+  ✕ luck             if none of the 1,000 had an edge, the best one would still look this good 24% of the time. Luck alone gets to Sharpe 3.30
+  ✓ length           at this Sharpe it takes 0.2 years of results to tell it from zero, there are 1.0
+  ✓ best rows        the 5 best rows out of 252 made 24% of the profit
+  ✓ halves           Sharpe 4.49 in the first half, 2.57 in the second
+
+verdict  luck can explain this
+         it stops standing out after 186 tries
+The file is taken as is. A backtest that saw tomorrow's prices passes all of this.
+```
+
+No file? `alphadesk audit --sharpe 1.8 --years 3` tells you how many tries that result can survive.
 
 ![An evidence pack next to the Claude Code session that produced it](docs/assets/hero.png)
 
@@ -33,10 +68,10 @@ Open source · MIT · Claude Code plugin + Python package · Windows and Linux, 
 
 ---
 
-## Install (2 minutes)
+## Install by hand (2 minutes)
 
 ```bash
-pip install git+https://github.com/helicerat/alphadesk
+pip install git+https://github.com/helicerat/alphadesk     # or: pipx install ..., uv tool install ...
 alphadesk selftest
 ```
 
@@ -79,6 +114,7 @@ The third planted signal is real but weaker than the floor the desk uses, and th
 
 | Command | What happens |
 |---|---|
+| `/alphadesk:audit backtest.csv` | asks how many versions you tried, then says how often luck alone looks this good, and how many tries the result survives |
 | `/alphadesk:replicate paper.pdf` | Scout extracts the claims, Replicator rebuilds the main one, Reconciler checks the code, one honest submission, a report |
 | `/alphadesk:hypothesis` | your idea in words → reason → formula → reconciler → one submission |
 | `/alphadesk:campaign` | a plan you approve first (question, budget, horizon, stop rules), then rounds of parallel generators, each variant checked and counted |
@@ -88,6 +124,7 @@ The third planted signal is real but weaker than the floor the desk uses, and th
 And in your terminal:
 
 ```bash
+alphadesk audit bt.csv --tries 40  # a backtest you already have
 alphadesk status                   # tries, validation queries, survivors, graveyard
 alphadesk report                   # campaign page + an evidence pack per survivor
 alphadesk freeze                   # hash the survivor list into the trial log
@@ -166,8 +203,8 @@ Everything is cached under `~/.alphadesk`. Nothing you run is sent anywhere exce
 ```
 .claude-plugin/   plugin manifest and marketplace entry
 agents/           scout, replicator, coder, reconciler, generator, critic, reporter
-skills/           replicate, campaign, hypothesis, evidence, holdout-brief
-hooks/            the wall: no data folder, no trial log, no holdout for Claude
+skills/           audit, replicate, campaign, hypothesis, evidence, holdout-brief
+hooks/            runs the wall: no data folder, no trial log, no holdout for Claude
 alphadesk/        formula language, evaluator, statistics, data loaders, MCP server, reports
 tests/            unit tests, shift tests for every operator, the wall, the MCP server
 METHOD.md         every check, its threshold and its source

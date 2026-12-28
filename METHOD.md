@@ -92,6 +92,23 @@ Opened by the user, once, after `alphadesk freeze` hashes the survivor list into
 | 20 noise variants tuned on the same data | high probability of overfitting |
 | the same card on two fresh desks | identical verdicts |
 
+## Auditing a finished backtest
+
+`alphadesk audit` works on a file somebody already produced, so it asks only what a series of results can answer.
+
+| Question | Rule |
+|---|---|
+| luck | the chance that the best of N independent strategies with no edge shows a Sharpe at least this high: 1 - (1 - p)^N, where p is 1 minus the probabilistic Sharpe ratio against zero. Above 5% the verdict is luck (Šidák 1967; Bailey & López de Prado 2012) |
+| deflated Sharpe | the stricter bar of check 9, a warning when it isn't met |
+| length | minimum track record length against zero (Bailey & López de Prado 2012) |
+| best rows | share of the profit made by the best 1% of rows, 5 at least. A warning above 50% (*proposal*) |
+| halves | the second half keeps at least half of the first half's Sharpe, or it's a warning (*proposal*) |
+| after cutoff | the sign of the Sharpe after the model's training cutoff, if the file has dates and 60 rows after it (*proposal*) |
+| cost | profit per round trip against 30 bps, the desk's default cost for both sides |
+| picking the best | probability of backtest overfitting over all versions in the file, same bar as check 10 |
+
+The luck number counts every try as independent. Near-copies of one idea count for less, so with `--variants` the command estimates how many independent versions the file really holds. The audit can't see data from the future inside the backtest, delisted assets that were never in it, or fills nobody would have got.
+
 ## Known limits
 
 - Free US equity data has no historical list of delisted names. Equity reports carry a survivorship warning.

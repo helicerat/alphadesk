@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.10", "3.12"]
     runs-on: ${{ matrix.os }}
     steps:
@@ -21,6 +21,14 @@ jobs:
       - run: python -m pytest -q
       - name: selftest (the exam)
         run: alphadesk selftest --json selftest.json
+        env:
+          PYTHONIOENCODING: utf-8
+      - name: the commands the plugin calls
+        shell: bash
+        run: |
+          alphadesk audit --example | grep "luck can explain this"
+          echo '{"tool_name":"Bash","tool_input":{"command":"alphadesk holdout c001"},"cwd":"."}' | alphadesk-wall | grep deny
+          echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | alphadesk mcp | grep submit
         env:
           PYTHONIOENCODING: utf-8
       - uses: actions/upload-artifact@v4
