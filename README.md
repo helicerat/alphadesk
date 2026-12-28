@@ -14,7 +14,7 @@
 
 The model never computes a metric and never sees the test data. Every number comes from a deterministic evaluator behind an MCP wall: the research agents get one tool, submit a signal and read the verdict, and a plugin hook keeps the session out of the data folder and away from the holdout.
 
-Open source · MIT · Claude Code plugin + Python package · Windows and Linux, no Docker
+Open source · MIT · Claude Code plugin + Python package · Windows, macOS and Linux, no Docker
 
 ## Send it to Claude
 
